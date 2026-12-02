@@ -1,0 +1,49 @@
+# Maintainer: Breizhzion <contact@breizhzion.com>
+#
+# Gabarit de reference, sur le modele de bzhzion/oyant-desktop
+# (packaging/pacman/oyant-bin/PKGBUILD). La version concrete publiee sur
+# pacman.breizhzion.com est generee a la volee par scripts/preparer-pkgbuild.py, qui
+# remplace la seule ligne `_pkgver=` a chaque tag. Ce fichier-ci n'est jamais
+# construit tel quel.
+#
+# ⚠️ Les URL de `source` ne sont JAMAIS telechargees par la CI : ce depot est PUBLIC,
+# mais le binaire n'existe que dans le `.deb` de la release (pas d'asset brut), et la
+# CI extrait ce binaire elle-meme avant d'appeler `makepkg`. Le binaire et l'icone sont
+# poses a la main dans le repertoire de construction sous leur nom exact, d'ou les
+# `sha256sums` a `SKIP`. Les URL restent dans le gabarit pour une eventuelle soumission
+# AUR future (a corriger alors : il faudrait y extraire le binaire du `.deb`).
+pkgname=beammeup-bin
+_pkgver=0.0.0
+pkgver=${_pkgver//-/_}
+pkgrel=1
+pkgdesc="Terminal partage en temps reel entre un humain et un agent"
+arch=('x86_64')
+url="https://beammeup.breizhzion.com"
+license=('custom')
+provides=('beammeup')
+conflicts=('beammeup')
+# Deps reelles du .deb publie (beammeup_1.1.0_amd64.deb, dpkg-deb --field Depends,
+# verifie le 2026-12-02) : libayatana-appindicator3-1 -> libayatana-appindicator,
+# libwebkit2gtk-4.1-0 -> webkit2gtk-4.1, libgtk-3-0 -> gtk3.
+depends=('webkit2gtk-4.1' 'gtk3' 'libayatana-appindicator')
+options=('!strip' '!debug')
+source=("beammeup::https://github.com/bzhzion/beammeup/releases/download/v${_pkgver}/beammeup_${_pkgver}_amd64.deb"
+        "beammeup.png::https://raw.githubusercontent.com/bzhzion/beammeup/v${_pkgver}/app/src-tauri/icons/128x128%402x.png")
+sha256sums=('SKIP'
+            'SKIP')
+
+package() {
+  install -Dm755 "${srcdir}/beammeup" "${pkgdir}/usr/bin/beammeup"
+  install -Dm644 "${srcdir}/beammeup.png" "${pkgdir}/usr/share/icons/hicolor/256x256/apps/beammeup.png"
+
+  install -d "${pkgdir}/usr/share/applications"
+  cat > "${pkgdir}/usr/share/applications/beammeup.desktop" <<DESKTOP
+[Desktop Entry]
+Name=BeamMeUp
+Comment=Terminal partage en temps reel entre un humain et un agent
+Exec=/usr/bin/beammeup
+Icon=beammeup
+Type=Application
+Categories=Utility;TerminalEmulator;
+DESKTOP
+}

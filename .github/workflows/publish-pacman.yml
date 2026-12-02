@@ -1,0 +1,121 @@
+name: Publier sur le depot pacman
+
+# Workflow SEPARE du build et de publish-apt.yml, meme motif qu'eux : fichier distinct,
+# droits distincts, et surtout une cle SSH dediee qui n'a rien a voir avec les autres
+# secrets du build ni avec la cle apt.
+#
+# La cle SSH (`AXOLOTL_PACMAN_KEY`) est **dediee et restreinte cote serveur** : une
+# commande forcee dans `authorized_keys` la limite a publier un paquet nomme
+# `beammeup-bin`, sans shell ni lecture de fichiers. C'est ce qui rend acceptable la
+# presence d'une cle vers une machine de production dans les secrets d'un depot public.
+# **Ne jamais la remplacer par une cle d'acces general.**
+#
+# ⚠️ `workflow_run` a ete essaye sur hublot et NE TIRE PAS (voir publish-apt.yml) :
+# `workflow_call` ne depend d'aucun evenement a observer.
+#
+# Ce depot ne publie pas de binaire brut sur ses releases (seulement les installateurs
+# bundles .deb/.AppImage/.exe/.dmg) : le binaire est extrait du `.deb` par `dpkg-deb -x`
+# avant d'etre repackage pour Arch.
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: 'Version a publier'
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version a publier (ex: 0.2.0), doit deja avoir une Release GitHub'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  pacman:
+    name: Publier le paquet Arch sur pacman.breizhzion.com
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Determiner la version
+        id: v
+        env:
+          SAISIE: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          V="${SAISIE:-}"
+          if [ -z "$V" ]; then echo "::error::version indeterminable"; exit 1; fi
+          echo "Version: $V"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+
+      - name: Recuperer le .deb de la release et en extraire le binaire
+        id: bin
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          TAG="v$VERSION"
+          echo "Tag: $TAG"
+          gh release download "$TAG" --repo "${{ github.repository }}" --pattern '*.deb' --dir .
+          DEB=$(ls *.deb | head -1)
+          echo "Paquet: $DEB"
+          dpkg-deb -x "$DEB" extrait
+          BINAIRE=$(find extrait/usr/bin -type f | head -1)
+          echo "Binaire extrait: $BINAIRE"
+          echo "binaire=$BINAIRE" >> "$GITHUB_OUTPUT"
+
+      # Meme principe que hae-app/oyant-desktop : le paquet se construit dans un
+      # conteneur Arch, fichiers copies par `docker cp` et pas montes en `-v` : une
+      # copie ne suppose rien des permissions de l'hote. `makepkg` ne telecharge pas les
+      # `source` du PKGBUILD, il trouve `beammeup` et `beammeup.png` deja poses sous ces
+      # noms exacts dans le repertoire de construction.
+      - name: Preparer le PKGBUILD
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+          BINAIRE: ${{ steps.bin.outputs.binaire }}
+        run: |
+          python3 scripts/preparer-pkgbuild.py \
+            --version "$VERSION" \
+            --binaire "$BINAIRE" \
+            --destination pacman-build
+
+      - name: Construire le paquet Arch
+        run: |
+          docker run -d --name batisseur-arch-beammeup archlinux:base-devel sleep 900
+          docker exec batisseur-arch-beammeup useradd -m batisseur
+          docker cp pacman-build batisseur-arch-beammeup:/home/batisseur/construction
+          docker exec batisseur-arch-beammeup chown -R batisseur:batisseur /home/batisseur/construction
+
+          # ⚠️ Dependances VERIFIEES contre les depots Arch a chaque construction, et
+          # DERIVEES du PKGBUILD plutot que recopiees ici.
+          docker exec batisseur-arch-beammeup pacman -Sy --noconfirm >/dev/null
+          docker exec -w /home/batisseur/construction batisseur-arch-beammeup \
+            bash -c 'source PKGBUILD && pacman -Si "${depends[@]}" >/dev/null'
+
+          # `--nodeps` : la verification ci-dessus suffit, ce paquet repackage un binaire
+          # deja lie, rien n'est compile ici.
+          docker exec -u batisseur -w /home/batisseur/construction batisseur-arch-beammeup makepkg -f --nodeps
+          nom=$(docker exec -u batisseur -w /home/batisseur/construction batisseur-arch-beammeup \
+                  bash -c 'ls -1 *.pkg.tar.zst' | tr -d '\r')
+          docker cp "batisseur-arch-beammeup:/home/batisseur/construction/$nom" "$nom"
+          docker rm -f batisseur-arch-beammeup
+          echo "PAQUET=$nom" >> "$GITHUB_ENV"
+
+      - name: Publier via la cle restreinte
+        env:
+          CLE: ${{ secrets.AXOLOTL_PACMAN_KEY }}
+          HOTE: ${{ secrets.AXOLOTL_HOST }}
+          UTILISATEUR: ${{ secrets.AXOLOTL_USER }}
+        run: |
+          echo "$CLE" > /tmp/cle_pacman
+          chmod 600 /tmp/cle_pacman
+          ssh -i /tmp/cle_pacman -o StrictHostKeyChecking=accept-new -o BatchMode=yes \
+              "$UTILISATEUR@$HOTE" < "$PAQUET"
+          rm -f /tmp/cle_pacman
+          echo "Publie sur https://pacman.breizhzion.com (pacman -S beammeup-bin)"
