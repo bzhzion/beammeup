@@ -14,7 +14,11 @@
 # AUR future (a corriger alors : il faudrait y extraire le binaire du `.deb`).
 pkgname=beammeup-bin
 _pkgver=0.0.0
-pkgver=${_pkgver//-/_}
+# Tiret RETIRE et non remplace par `_` : pour pacman (vercmp), `1.1.0beta.1` trie
+# avant `1.1.0`, mais `1.1.0_beta.1` trie APRES (un separateur suivi de lettres
+# gagne contre la fin de chaine). Sans effet sur une version stable. Preuve faite
+# sur bzhzion/justmakeq, corrige ici a la meme occasion (fusion du 2026-12-02).
+pkgver=${_pkgver//-/}
 pkgrel=1
 pkgdesc="Terminal partage en temps reel entre un humain et un agent"
 arch=('x86_64')
