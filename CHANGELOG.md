@@ -16,6 +16,7 @@ L'historique git reste la source de vérité pour ce qui précède.
 - Distribution `pacman` (`pacman.breizhzion.com`) : `publish-pacman.yml` (clé SSH dédiée à commande forcée, séparée de la clé apt), `packaging/pacman/beammeup-bin/PKGBUILD`, `scripts/preparer-pkgbuild.py`. Binaire extrait du `.deb` publié, ce dépôt n'ayant pas d'asset brut.
 
 ### Modifié
+- `publish-apt.yml`/`publish-pacman.yml` locaux supprimés : `release-linux.yml` appelle désormais les reusable workflows partagés de `bzhzion/workflows`, identiques à ceux maintenant utilisés par hae-app/oyant-desktop/magic-osc.
 - Site : exception `anti-slop: R1` posée dans `site/styles.css`, le point de statut pulsé est le seul marqueur animé du site (décision du 2026-11-27).
 - `.gitignore` : toute variante `.env.*` est ignorée, sauf `.env.example`. Une copie de sauvegarde `.env.bak-*` porte les mêmes secrets que `.env` (règle de parc du 2026-11-03).
 

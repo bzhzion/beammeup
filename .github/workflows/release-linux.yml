@@ -114,20 +114,21 @@ jobs:
             app/src-tauri/target/release/bundle/deb/*.deb
             app/src-tauri/target/release/bundle/appimage/*.AppImage
 
-  # Publication apt appelee explicitement, `workflow_run` ne tirant pas (voir l'en-tete de
-  # publish-apt.yml). `needs: build` fait le garde-fou : un build en echec n'y arrive pas.
-  # `secrets: inherit` est obligatoire, un workflow appele ne recoit aucun secret sans lui.
+  # Reusable workflows partages avec hae-app/oyant-desktop/magic-osc (bzhzion/workflows) :
+  # `needs: build` fait le garde-fou, un build en echec n'y arrive pas. `secrets: inherit` est
+  # obligatoire, un workflow appele ne recoit aucun secret sans lui. `tag` et pas `version` seul :
+  # ce depot accepte un tag choisi a la main sur un workflow_dispatch sans vrai tag git.
   apt:
     needs: build
-    uses: ./.github/workflows/publish-apt.yml
+    uses: bzhzion/workflows/.github/workflows/publish-apt.yml@main
     with:
-      version: ${{ needs.build.outputs.version }}
+      tag: v${{ needs.build.outputs.version }}
     secrets: inherit
 
-  # Meme motif que apt ci-dessus, cle et depot distincts (voir publish-pacman.yml).
   pacman:
     needs: build
-    uses: ./.github/workflows/publish-pacman.yml
+    uses: bzhzion/workflows/.github/workflows/publish-pacman.yml@main
     with:
-      version: ${{ needs.build.outputs.version }}
+      tag: v${{ needs.build.outputs.version }}
+      produit: beammeup
     secrets: inherit
