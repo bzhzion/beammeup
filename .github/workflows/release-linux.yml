@@ -120,14 +120,14 @@ jobs:
   # ce depot accepte un tag choisi a la main sur un workflow_dispatch sans vrai tag git.
   apt:
     needs: build
-    uses: bzhzion/workflows/.github/workflows/publish-apt.yml@main
+    uses: bzhzion/workflows-public/.github/workflows/publish-apt.yml@main
     with:
       tag: v${{ needs.build.outputs.version }}
     secrets: inherit
 
   pacman:
     needs: build
-    uses: bzhzion/workflows/.github/workflows/publish-pacman.yml@main
+    uses: bzhzion/workflows-public/.github/workflows/publish-pacman.yml@main
     with:
       tag: v${{ needs.build.outputs.version }}
       produit: beammeup

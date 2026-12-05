@@ -19,6 +19,7 @@ L'historique git reste la source de vérité pour ce qui précède.
 - `publish-apt.yml`/`publish-pacman.yml` locaux supprimés : `release-linux.yml` appelle désormais les reusable workflows partagés de `bzhzion/workflows`, identiques à ceux maintenant utilisés par hae-app/oyant-desktop/magic-osc.
 
 ### Corrigé
+- Publication apt et pacman : appel de `bzhzion/workflows-public` au lieu du dépôt privé `bzhzion/workflows`. Un dépôt public ne peut pas appeler un workflow réutilisable privé : GitHub refusait tout `release-linux.yml` (« workflow was not found ») et la release ne partait pas.
 - `packaging/pacman/beammeup-bin/PKGBUILD` : tri de version pour pacman, le tiret est retiré et non remplacé par `_` (qui trie après la version stable au lieu d'avant pour un `beta`/`rc`). Correction faite sur `bzhzion/justmakeq`, propagée ici.
 - Site : exception `anti-slop: R1` posée dans `site/styles.css`, le point de statut pulsé est le seul marqueur animé du site (décision du 2026-11-27).
 - `.gitignore` : toute variante `.env.*` est ignorée, sauf `.env.example`. Une copie de sauvegarde `.env.bak-*` porte les mêmes secrets que `.env` (règle de parc du 2026-11-03).
