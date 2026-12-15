@@ -13,6 +13,7 @@ L'historique git reste la source de vérité pour ce qui précède.
 ## [Unreleased]
 
 ### Ajouté
+- **Analyse de securite** (`.github/workflows/securite.yml`, workflow partage `security-scan.yml`) : failles connues des dependances et des images, deux fois par semaine et a chaque push ; une faille nouvelle ou une panne part en notification ntfy.
 - Distribution `pacman` (`pacman.breizhzion.com`) : `publish-pacman.yml` (clé SSH dédiée à commande forcée, séparée de la clé apt), `packaging/pacman/beammeup-bin/PKGBUILD`, `scripts/preparer-pkgbuild.py`. Binaire extrait du `.deb` publié, ce dépôt n'ayant pas d'asset brut.
 
 ### Modifié

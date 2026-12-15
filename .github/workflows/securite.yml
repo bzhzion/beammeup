@@ -1,0 +1,25 @@
+name: Securite
+
+# Failles connues et corrigeables des dependances et des images publiees, par le workflow
+# partage de bzhzion/workflows-public (security-scan.yml). Une faille NOUVELLE, ou une panne
+# de l'analyse, part en notification ntfy : rien a surveiller ici. Ne publie rien.
+#
+# Fichier genere par admin/scripts/brancher-securite.py : le modifier la-bas, pas ici.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '56 3 * * 1,4'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  trivy:
+    uses: bzhzion/workflows-public/.github/workflows/security-scan.yml@main
+    with:
+      runner: '"ubuntu-latest"'
+    secrets:
+      NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
