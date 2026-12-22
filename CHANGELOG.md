@@ -17,6 +17,7 @@ L'historique git reste la source de vérité pour ce qui précède.
 - Distribution `pacman` (`pacman.breizhzion.com`) : `publish-pacman.yml` (clé SSH dédiée à commande forcée, séparée de la clé apt), `packaging/pacman/beammeup-bin/PKGBUILD`, `scripts/preparer-pkgbuild.py`. Binaire extrait du `.deb` publié, ce dépôt n'ayant pas d'asset brut.
 
 ### Modifié
+- Adresse du siège de l'association : 2 rue Maria Casarès, 69100 Villeurbanne (nouveau SIRET 488 930 819 00047).
 - `publish-apt.yml`/`publish-pacman.yml` locaux supprimés : `release-linux.yml` appelle désormais les reusable workflows partagés de `bzhzion/workflows`, identiques à ceux maintenant utilisés par hae-app/oyant-desktop/magic-osc.
 
 ### Corrigé
